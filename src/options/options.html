@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netflix Reddit Extension - Settings</title>
+    <link rel="stylesheet" href="options.css">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <img src="../../assets/icons/icon-48.png" alt="Extension Icon" class="logo">
+            <h1>Netflix Reddit Extension</h1>
+            <p class="subtitle">Settings & Configuration</p>
+        </header>
+
+        <main>
+            <section class="card">
+                <h2>Google Custom Search API</h2>
+                <p class="description">
+                    Enter your Google Custom Search API credentials to search for Reddit discussions.
+                    <a href="https://programmablesearchengine.google.com/" target="_blank" rel="noopener">Create a
+                        Search Engine</a> |
+                    <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Get API
+                        Key</a>
+                </p>
+
+                <form id="credentials-form">
+                    <div class="form-group">
+                        <label for="api-key">API Key</label>
+                        <input type="password" id="api-key" name="apiKey" placeholder="Enter your Google API Key"
+                            autocomplete="off">
+                        <button type="button" class="toggle-visibility" data-target="api-key">
+                            <span class="icon">👁</span>
+                        </button>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="search-engine-id">Search Engine ID (CX)</label>
+                        <input type="text" id="search-engine-id" name="searchEngineId"
+                            placeholder="Enter your Search Engine ID" autocomplete="off">
+                    </div>
+
+                    <div class="button-group">
+                        <button type="submit" class="btn primary" id="save-btn">
+                            Save Credentials
+                        </button>
+                        <button type="button" class="btn secondary" id="test-btn">
+                            Test Connection
+                        </button>
+                    </div>
+                </form>
+
+                <div id="status-message" class="status-message hidden"></div>
+            </section>
+
+            <section class="card">
+                <h2>Usage Statistics</h2>
+                <div class="stats-grid">
+                    <div class="stat">
+                        <span class="stat-label">Today's Usage</span>
+                        <span class="stat-value" id="daily-usage">0</span>
+                        <span class="stat-suffix">/ 100 queries</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Remaining</span>
+                        <span class="stat-value" id="remaining-queries">100</span>
+                        <span class="stat-suffix">queries left</span>
+                    </div>
+                </div>
+                <p class="note">Free tier allows 100 queries/day. Resets at midnight.</p>
+            </section>
+
+            <section class="card">
+                <h2>Setup Instructions</h2>
+                <ol class="instructions">
+                    <li>
+                        <strong>Create a Programmable Search Engine:</strong>
+                        <p>Go to <a href="https://programmablesearchengine.google.com/" target="_blank">Google
+                                Programmable Search</a> and create a new search engine.</p>
+                    </li>
+                    <li>
+                        <strong>Configure to search Reddit:</strong>
+                        <p>In "Sites to search", add <code>*.reddit.com</code></p>
+                    </li>
+                    <li>
+                        <strong>Get your Search Engine ID:</strong>
+                        <p>After creating, go to Control Panel → Basics → Copy the "Search engine ID"</p>
+                    </li>
+                    <li>
+                        <strong>Get an API Key:</strong>
+                        <p>Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Google
+                                Cloud Console</a>, create credentials → API Key</p>
+                    </li>
+                    <li>
+                        <strong>Enable Custom Search API:</strong>
+                        <p>In GCP Console, go to APIs & Services → Enable "Custom Search API"</p>
+                    </li>
+                </ol>
+            </section>
+        </main>
+
+        <footer>
+            <p>Netflix Reddit Extension v1.0.0</p>
+        </footer>
+    </div>
+
+    <script src="options.js"></script>
+</body>
+
+</html>

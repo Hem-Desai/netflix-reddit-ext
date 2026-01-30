@@ -1,0 +1,57 @@
+{
+    "manifest_version": 3,
+    "name": "Netflix Reddit Discussions",
+    "version": "1.0.0",
+    "description": "Instantly find Reddit discussions for the Netflix episode you're watching",
+    "icons": {
+        "16": "assets/icons/icon-16.png",
+        "48": "assets/icons/icon-48.png",
+        "128": "assets/icons/icon-128.png"
+    },
+    "action": {
+        "default_popup": "src/popup/popup.html",
+        "default_icon": {
+            "16": "assets/icons/icon-16.png",
+            "48": "assets/icons/icon-48.png",
+            "128": "assets/icons/icon-128.png"
+        },
+        "default_title": "Netflix Reddit Discussions"
+    },
+    "background": {
+        "service_worker": "src/background/index.js"
+    },
+    "options_page": "src/options/options.html",
+    "content_scripts": [
+        {
+            "matches": [
+                "https://www.netflix.com/*"
+            ],
+            "js": [
+                "src/content/index.js"
+            ],
+            "run_at": "document_idle"
+        }
+    ],
+    "permissions": [
+        "storage",
+        "activeTab",
+        "tabs",
+        "contextMenus"
+    ],
+    "host_permissions": [
+        "https://www.netflix.com/*",
+        "https://www.reddit.com/*",
+        "https://oauth.reddit.com/*",
+        "https://www.googleapis.com/*"
+    ],
+    "web_accessible_resources": [
+        {
+            "resources": [
+                "assets/icons/*"
+            ],
+            "matches": [
+                "<all_urls>"
+            ]
+        }
+    ]
+}
