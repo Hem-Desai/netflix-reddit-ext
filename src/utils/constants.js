@@ -1,5 +1,5 @@
 /**
- * Application-wide constants
+ * Application-wide constants for StreamChat Extension
  */
 
 // Reddit API Configuration (kept for reference/fallback)
@@ -34,25 +34,40 @@ export const GOOGLE_CSE_CONFIG = {
     RATE_LIMIT_DAILY: 100,  // Free tier limit
 };
 
-// Subreddits to search for TV show discussions
+// Subreddits to search for TV show discussions (all streaming services)
 export const TV_SUBREDDITS = [
     'television',
     'netflix',
     'NetflixBestOf',
+    'DisneyPlus',
+    'PrimeVideo',
+    'HBOMAX',
+    'Hulu',
+    'AppleTVPlus',
+    'ParamountPlus',
+    'peacock',
+    'MarvelStudios',
+    'StarWars',
     'TVDetails',
     'TrueFilm'
 ];
 
-// Netflix DOM selectors
-export const NETFLIX_SELECTORS = {
+// Streaming service DOM selectors (legacy - kept for backward compatibility)
+// The content script now uses streamingDetector.js with per-service configs
+export const STREAMING_SELECTORS = {
+    // Generic selectors that work across services
+    VIDEO_ELEMENT: 'video',
+    // Netflix-specific (legacy)
     PLAYER_TITLE: '[data-uia="video-title"]',
     PLAYER_TITLE_ALT: 'h1[data-uia="playerTitle"]',
     EPISODE_INFO: '[data-uia="episode-title"]',
     EPISODE_INFO_ALT: '.ellipsize-text',
-    VIDEO_ELEMENT: 'video',
     PLAYER_CONTAINER: '.watch-video--player-view',
     TITLE_CARD: '.title-card-container'
 };
+
+// Alias for backward compatibility
+export const NETFLIX_SELECTORS = STREAMING_SELECTORS;
 
 // Storage keys
 export const STORAGE_KEYS = {
@@ -71,7 +86,7 @@ export const DEFAULT_SETTINGS = {
     includeMovies: true,
     spoilerWarning: true,
     maxResults: 10,
-    preferredSubreddits: ['television', 'netflix']
+    preferredSubreddits: ['television', 'netflix', 'DisneyPlus', 'HBOMAX']
 };
 
 // Extension status

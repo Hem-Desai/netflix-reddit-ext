@@ -1,23 +1,32 @@
-# Netflix Reddit Discussion Extension
+# StreamChat – Reddit Discussions
 
-🎬 **Find Reddit discussions for the Netflix episode you're currently watching!**
+🎬 **Find Reddit discussions for the show or movie you're streaming!**
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)
+![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)
 ![Manifest](https://img.shields.io/badge/manifest-v3-green.svg)
 ![License](https://img.shields.io/badge/license-MIT-yellow.svg)
 
 ## 🚀 Features
 
-- **Automatic Detection**: Detects the episode you're watching on Netflix
+- **Multi-Platform Support**: Works with Netflix, Disney+, Prime Video, Max, Hulu, Apple TV+, Paramount+, and Peacock
+- **Automatic Detection**: Detects the show/episode you're watching
 - **Instant Search**: Finds relevant Reddit discussion threads
 - **Smart Caching**: Caches results to reduce API calls (24-hour TTL)
 - **Rate Limiting**: Respects Reddit's API limits
-- **Beautiful UI**: Modern glassmorphism design with Netflix-inspired theme
-- **Multi-Format Support**: Handles various Netflix title formats
+- **Beautiful UI**: Modern glassmorphism design with sleek purple theme
 
-## 📷 Screenshots
+## 🎯 Supported Streaming Services
 
-*Coming soon*
+| Service | Support |
+|---------|---------|
+| Netflix | ✅ Full |
+| Disney+ | ✅ Full |
+| Prime Video | ✅ Full |
+| Max (HBO Max) | ✅ Full |
+| Hulu | ✅ Full |
+| Apple TV+ | ✅ Full |
+| Paramount+ | ✅ Full |
+| Peacock | ✅ Full |
 
 ## 🛠 Installation
 
@@ -25,8 +34,8 @@
 
 1. Clone this repository:
    ```bash
-   git clone https://github.com/yourusername/netflix-reddit-ext.git
-   cd netflix-reddit-ext
+   git clone https://github.com/yourusername/streamchat-ext.git
+   cd streamchat-ext
    ```
 
 2. Open Chrome and navigate to `chrome://extensions/`
@@ -37,26 +46,19 @@
 
 5. The extension icon should appear in your toolbar!
 
-### From Chrome Web Store
-
-*Coming soon*
-
 ## 📁 Project Structure
 
 ```
-netflix-reddit-ext/
+streamchat-ext/
 ├── manifest.json                    # Extension manifest (MV3)
 │
 ├── src/
 │   ├── background/
-│   │   ├── index.js                 # Service worker entry
-│   │   ├── messageHandler.js        # Chrome message routing
-│   │   └── storageManager.js        # Storage abstraction
+│   │   └── index.js                 # Service worker
 │   │
 │   ├── content/
 │   │   ├── index.js                 # Content script entry
-│   │   ├── netflixDetector.js       # Netflix detection logic
-│   │   └── domObserver.js           # DOM mutation observer
+│   │   └── streamingDetector.js     # Multi-service detection
 │   │
 │   ├── popup/
 │   │   ├── popup.html               # Popup UI
@@ -64,48 +66,25 @@ netflix-reddit-ext/
 │   │   └── popup.css                # Popup styles
 │   │
 │   ├── services/
-│   │   ├── redditClient.js          # Reddit API wrapper
 │   │   └── cacheManager.js          # Smart caching
 │   │
 │   └── utils/
 │       ├── constants.js             # Shared constants
-│       ├── parseUtils.js            # Episode parsing
-│       ├── messageTypes.js          # Message definitions
 │       └── helpers.js               # Utility functions
 │
 ├── assets/
 │   └── icons/                       # Extension icons
 │
-├── .gitignore
 └── README.md
 ```
 
 ## 🔧 How It Works
 
-1. **Content Script** runs on Netflix pages and detects when you start watching
-2. **DOM Observer** monitors for episode changes (next episode, new show, etc.)
-3. **Netflix Detector** parses the title to extract show name, season, and episode
-4. **Service Worker** receives the detection and queries Reddit's search API
-5. **Reddit Client** builds smart search queries and ranks results by relevance
-6. **Popup** displays the found discussions with scores and comment counts
-
-## 🎯 Supported Formats
-
-The extension can parse various Netflix title formats:
-
-- `Breaking Bad: Season 5, Episode 14 - Ozymandias`
-- `Stranger Things: Season 4: Episode 7`
-- `The Crown S01E05`
-- Movie titles with and without years
-
-## ⚙️ Configuration
-
-Currently, the extension works out of the box. Future versions will include:
-
-- [ ] Custom subreddit preferences
-- [ ] Dark/Light mode toggle
-- [ ] Spoiler filtering options
-- [ ] Number of results preference
+1. **Content Script** runs on streaming service pages and detects when you start watching
+2. **Streaming Detector** identifies the service and parses the title to extract show info
+3. **Service Worker** receives the detection and queries Reddit's search API
+4. **Reddit Client** builds smart search queries and ranks results by relevance
+5. **Popup** displays the found discussions with scores and comment counts
 
 ## 🔒 Privacy
 
@@ -117,40 +96,22 @@ This extension:
 
 ## 🐛 Troubleshooting
 
-### Extension doesn't detect the episode
-- Make sure you're on a Netflix watch page (URL contains `/watch/`)
+### Extension doesn't detect the show
+- Make sure you're on a watch/video page
 - Try refreshing the page
 - Some non-English titles may have detection issues
 
 ### No discussions found
-- Official discussion threads may not exist for all shows
-- Try clicking "Search Reddit manually" for a broader search
+- Click "Search Reddit manually" for a broader search
 - Older or less popular shows may have fewer discussions
 
 ### Rate limit reached
-- The extension respects Reddit's rate limits (10 requests/minute)
 - Wait 60 seconds and try again
 - Cached results don't count against the limit
 
-## 🤝 Contributing
-
-Contributions are welcome! Please:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
 ## 📜 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- Netflix for their amazing streaming service
-- Reddit for their public API
-- The Chrome Extensions team for Manifest V3
+This project is licensed under the MIT License.
 
 ---
 

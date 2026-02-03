@@ -1,8 +1,8 @@
 {
     "manifest_version": 3,
-    "name": "Netflix Reddit Discussions",
-    "version": "1.0.0",
-    "description": "Instantly find Reddit discussions for the Netflix episode you're watching",
+    "name": "StreamChat – Reddit Discussions",
+    "version": "2.0.0",
+    "description": "Instantly find Reddit discussions for the show or movie you're streaming on Netflix, Disney+, HBO Max, Prime Video, Hulu, and more",
     "icons": {
         "16": "assets/icons/icon-16.png",
         "48": "assets/icons/icon-48.png",
@@ -15,7 +15,7 @@
             "48": "assets/icons/icon-48.png",
             "128": "assets/icons/icon-128.png"
         },
-        "default_title": "Netflix Reddit Discussions"
+        "default_title": "StreamChat – Reddit Discussions"
     },
     "background": {
         "service_worker": "src/background/index.js"
@@ -24,7 +24,16 @@
     "content_scripts": [
         {
             "matches": [
-                "https://www.netflix.com/*"
+                "https://www.netflix.com/*",
+                "https://www.disneyplus.com/*",
+                "https://www.amazon.com/gp/video/*",
+                "https://www.primevideo.com/*",
+                "https://play.max.com/*",
+                "https://www.max.com/*",
+                "https://www.hulu.com/*",
+                "https://tv.apple.com/*",
+                "https://www.paramountplus.com/*",
+                "https://www.peacocktv.com/*"
             ],
             "js": [
                 "src/content/index.js"
@@ -40,6 +49,15 @@
     ],
     "host_permissions": [
         "https://www.netflix.com/*",
+        "https://www.disneyplus.com/*",
+        "https://www.amazon.com/*",
+        "https://www.primevideo.com/*",
+        "https://play.max.com/*",
+        "https://www.max.com/*",
+        "https://www.hulu.com/*",
+        "https://tv.apple.com/*",
+        "https://www.paramountplus.com/*",
+        "https://www.peacocktv.com/*",
         "https://www.reddit.com/*",
         "https://oauth.reddit.com/*",
         "https://www.googleapis.com/*"

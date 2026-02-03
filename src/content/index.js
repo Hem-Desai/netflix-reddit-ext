@@ -1,6 +1,6 @@
 /**
  * Content Script - Entry Point
- * Runs on Netflix.com pages, detects episodes and communicates with service worker
+ * Runs on streaming service pages, detects shows/episodes and communicates with service worker
  * 
  * NOTE: Content scripts cannot use ES modules, so all dependencies are inlined here
  */
@@ -19,17 +19,144 @@
         REFRESH_SEARCH: 'REFRESH_SEARCH'
     };
 
-    const NETFLIX_SELECTORS = {
-        PLAYER_TITLE: '[data-uia="video-title"]',
-        PLAYER_TITLE_ALT: 'h1[data-uia="playerTitle"]',
-        EPISODE_INFO: '[data-uia="episode-title"]',
-        VIDEO_ELEMENT: 'video',
-        PLAYER_CONTAINER: '.watch-video--player-view'
-    };
-
     const TIMING = {
         DETECTION_DEBOUNCE_MS: 2000,
         OBSERVER_THROTTLE_MS: 500
+    };
+
+    // ============================================
+    // STREAMING SERVICE CONFIGURATIONS
+    // ============================================
+
+    const STREAMING_SERVICES = {
+        netflix: {
+            id: 'netflix',
+            name: 'Netflix',
+            color: '#e50914',
+            hostPatterns: ['netflix.com'],
+            watchPathPatterns: [/\/watch\//],
+            selectors: {
+                title: '[data-uia="video-title"]',
+                titleAlt: 'h1[data-uia="playerTitle"]',
+                episodeInfo: '[data-uia="episode-title"]',
+                container: '.watch-video--player-view',
+                video: 'video'
+            },
+            documentTitlePattern: /^(?:Watch\s+)?(.+?)(?:\s*[-|]\s*Netflix)?$/i,
+            subreddits: ['netflix', 'NetflixBestOf', 'television']
+        },
+        disneyplus: {
+            id: 'disneyplus',
+            name: 'Disney+',
+            color: '#0063e5',
+            hostPatterns: ['disneyplus.com'],
+            watchPathPatterns: [/\/video\//, /\/play\//],
+            selectors: {
+                title: '[data-testid="title-field"]',
+                titleAlt: '.title-field span',
+                episodeInfo: '[data-testid="subtitle-field"]',
+                container: '.btm-media-overlays-container',
+                video: 'video'
+            },
+            documentTitlePattern: /^(.+?)(?:\s*[-|]\s*Disney\+)?$/i,
+            subreddits: ['DisneyPlus', 'MarvelStudios', 'StarWars', 'television']
+        },
+        primevideo: {
+            id: 'primevideo',
+            name: 'Prime Video',
+            color: '#00a8e1',
+            hostPatterns: ['primevideo.com', 'amazon.com/gp/video'],
+            watchPathPatterns: [/\/detail\//, /\/watch\//, /\/gp\/video\/detail/],
+            selectors: {
+                title: '[data-automation-id="title"]',
+                titleAlt: '.atvwebplayersdk-title-text',
+                episodeInfo: '.atvwebplayersdk-subtitle-text',
+                container: '.webPlayerSDKContainer',
+                video: 'video'
+            },
+            documentTitlePattern: /^(?:Watch\s+)?(.+?)(?:\s*[-|]\s*Prime Video)?$/i,
+            subreddits: ['PrimeVideo', 'AmazonPrimeVideo', 'television']
+        },
+        max: {
+            id: 'max',
+            name: 'Max',
+            color: '#002be7',
+            hostPatterns: ['max.com', 'play.max.com'],
+            watchPathPatterns: [/\/video\//, /\/player\//, /\/watch\//],
+            selectors: {
+                title: '[data-testid="player-ux-title"]',
+                titleAlt: '.player-title',
+                episodeInfo: '[data-testid="player-ux-subtitle"]',
+                container: '.default-player',
+                video: 'video'
+            },
+            documentTitlePattern: /^(.+?)(?:\s*[-|]\s*Max)?$/i,
+            subreddits: ['HBOMAX', 'HBOMax', 'television']
+        },
+        hulu: {
+            id: 'hulu',
+            name: 'Hulu',
+            color: '#1ce783',
+            hostPatterns: ['hulu.com'],
+            watchPathPatterns: [/\/watch\//, /\/series\//, /\/movie\//],
+            selectors: {
+                title: '.MetadataArea__title',
+                titleAlt: '[data-testid="metadata-title"]',
+                episodeInfo: '.MetadataArea__subtitle',
+                container: '.Player__container',
+                video: 'video'
+            },
+            documentTitlePattern: /^(?:Watch\s+)?(.+?)(?:\s*[-|]\s*Hulu)?$/i,
+            subreddits: ['Hulu', 'television']
+        },
+        appletv: {
+            id: 'appletv',
+            name: 'Apple TV+',
+            color: '#000000',
+            hostPatterns: ['tv.apple.com'],
+            watchPathPatterns: [/\/episode\//, /\/movie\//, /\/show\//],
+            selectors: {
+                title: '.video-title',
+                titleAlt: '[data-testid="video-title"]',
+                episodeInfo: '.video-subtitle',
+                container: '.video-player-container',
+                video: 'video'
+            },
+            documentTitlePattern: /^(.+?)(?:\s*[-|]\s*Apple TV\+?)?$/i,
+            subreddits: ['AppleTVPlus', 'tvPlus', 'television']
+        },
+        paramount: {
+            id: 'paramount',
+            name: 'Paramount+',
+            color: '#0064ff',
+            hostPatterns: ['paramountplus.com'],
+            watchPathPatterns: [/\/video\//, /\/movies\//, /\/shows\//],
+            selectors: {
+                title: '.player-title',
+                titleAlt: '[data-testid="player-title"]',
+                episodeInfo: '.player-subtitle',
+                container: '.video-player',
+                video: 'video'
+            },
+            documentTitlePattern: /^(.+?)(?:\s*[-|]\s*Paramount\+)?$/i,
+            subreddits: ['ParamountPlus', 'startrek', 'television']
+        },
+        peacock: {
+            id: 'peacock',
+            name: 'Peacock',
+            color: '#000000',
+            hostPatterns: ['peacocktv.com'],
+            watchPathPatterns: [/\/watch\//, /\/player\//],
+            selectors: {
+                title: '.video-player-title',
+                titleAlt: '[data-testid="title"]',
+                episodeInfo: '.video-player-subtitle',
+                container: '.player-container',
+                video: 'video'
+            },
+            documentTitlePattern: /^(.+?)(?:\s*[-|]\s*Peacock)?$/i,
+            subreddits: ['peacock', 'television']
+        }
     };
 
     // ============================================
@@ -84,7 +211,7 @@
     // PARSING UTILITIES
     // ============================================
 
-    function parseNetflixShowInfo(titleText) {
+    function parseShowInfo(titleText) {
         if (!titleText || typeof titleText !== 'string') {
             return null;
         }
@@ -134,7 +261,7 @@
         }
 
         // Pattern 4: Flexible matching
-        const pattern4 = /^(.+?)(?:\s*[-–:]\s*)?(?:Season|S)\s*(\d+)[\s,]*(?:Episode|Ep\.?|E)\s*(\d+)/i;
+        const pattern4 = /^(.+?)(?:\s*[-–:]?\s*)(?:Season|S)\s*(\d+)[\s,]*(?:Episode|Ep\.?|E)\s*(\d+)/i;
         const match4 = cleanedTitle.match(pattern4);
         if (match4) {
             return {
@@ -182,52 +309,75 @@
     }
 
     // ============================================
-    // NETFLIX DETECTOR
+    // STREAMING DETECTOR
     // ============================================
 
-    const netflixDetector = {
+    const streamingDetector = {
         lastDetectedInfo: null,
+        currentService: null,
 
-        detectCurrentEpisode() {
-            const titleElement = this.findTitleElement();
+        detectCurrentService() {
+            const hostname = window.location.hostname;
+            const fullUrl = window.location.href;
 
-            if (!titleElement) {
-                console.log('[NetflixDetector] No title element found');
-                return null;
+            for (const [key, service] of Object.entries(STREAMING_SERVICES)) {
+                for (const pattern of service.hostPatterns) {
+                    if (hostname.includes(pattern) || fullUrl.includes(pattern)) {
+                        this.currentService = service;
+                        return service;
+                    }
+                }
             }
 
-            const titleText = titleElement.textContent?.trim();
+            return null;
+        },
 
-            if (!titleText) {
-                console.log('[NetflixDetector] Empty title text');
-                return null;
-            }
+        isWatchPage() {
+            const service = this.currentService || this.detectCurrentService();
+            if (!service) return false;
 
-            console.log('[NetflixDetector] Found title:', titleText);
-            const showInfo = parseNetflixShowInfo(titleText);
-
-            if (showInfo) {
-                console.log('[NetflixDetector] Parsed show info:', showInfo);
-                return showInfo;
-            }
-
-            return this.extractFromDocumentTitle();
+            const pathname = window.location.pathname;
+            return service.watchPathPatterns.some(pattern => pattern.test(pathname));
         },
 
         findTitleElement() {
+            const service = this.currentService || this.detectCurrentService();
+            if (!service) return null;
+
             const selectors = [
-                NETFLIX_SELECTORS.PLAYER_TITLE,
-                NETFLIX_SELECTORS.PLAYER_TITLE_ALT,
-                '[data-uia="video-title"]',
-                '.watch-title',
-                '.ellipsize-text h4',
-                '.previewModal--player-title'
-            ];
+                service.selectors.title,
+                service.selectors.titleAlt,
+                service.selectors.episodeInfo
+            ].filter(Boolean);
 
             for (const selector of selectors) {
-                const element = document.querySelector(selector);
-                if (element && element.textContent?.trim()) {
-                    return element;
+                try {
+                    const element = document.querySelector(selector);
+                    if (element && element.textContent?.trim()) {
+                        return element;
+                    }
+                } catch (e) {
+                    // Invalid selector, skip
+                }
+            }
+
+            // Fallback selectors
+            const fallbackSelectors = [
+                '[data-uia="video-title"]',
+                '.video-title',
+                '.player-title',
+                'h1[class*="title"]',
+                '[class*="title-text"]'
+            ];
+
+            for (const selector of fallbackSelectors) {
+                try {
+                    const element = document.querySelector(selector);
+                    if (element && element.textContent?.trim()) {
+                        return element;
+                    }
+                } catch (e) {
+                    // Invalid selector, skip
                 }
             }
 
@@ -235,24 +385,74 @@
         },
 
         extractFromDocumentTitle() {
+            const service = this.currentService || this.detectCurrentService();
             const docTitle = document.title;
-            const netflixPattern = /^(?:Watch\s+)?(.+?)(?:\s*[-|]\s*Netflix)?$/i;
-            const match = docTitle.match(netflixPattern);
 
+            if (service && service.documentTitlePattern) {
+                const match = docTitle.match(service.documentTitlePattern);
+                if (match) {
+                    return parseShowInfo(match[1].trim());
+                }
+            }
+
+            // Generic fallback
+            const genericPattern = /^(?:Watch\s+)?(.+?)(?:\s*[-|–]\s*.+)?$/i;
+            const match = docTitle.match(genericPattern);
             if (match) {
-                return parseNetflixShowInfo(match[1].trim());
+                return parseShowInfo(match[1].trim());
             }
 
             return null;
         },
 
-        isWatchPage() {
-            return window.location.pathname.startsWith('/watch/');
-        },
+        detectCurrentContent() {
+            const service = this.detectCurrentService();
 
-        getVideoId() {
-            const match = window.location.pathname.match(/\/watch\/(\d+)/);
-            return match ? match[1] : null;
+            if (!service) {
+                console.log('[StreamingDetector] Not on a supported streaming service');
+                return null;
+            }
+
+            console.log('[StreamingDetector] Detected service:', service.name);
+
+            const titleElement = this.findTitleElement();
+
+            if (!titleElement) {
+                console.log('[StreamingDetector] No title element found, trying document title');
+                const docInfo = this.extractFromDocumentTitle();
+                if (docInfo) {
+                    docInfo.service = service;
+                    docInfo.serviceId = service.id;
+                    docInfo.serviceName = service.name;
+                }
+                return docInfo;
+            }
+
+            const titleText = titleElement.textContent?.trim();
+
+            if (!titleText) {
+                console.log('[StreamingDetector] Empty title text');
+                return null;
+            }
+
+            console.log('[StreamingDetector] Found title:', titleText);
+            const showInfo = parseShowInfo(titleText);
+
+            if (showInfo) {
+                showInfo.service = service;
+                showInfo.serviceId = service.id;
+                showInfo.serviceName = service.name;
+                console.log('[StreamingDetector] Parsed show info:', showInfo);
+                return showInfo;
+            }
+
+            const fallbackInfo = this.extractFromDocumentTitle();
+            if (fallbackInfo) {
+                fallbackInfo.service = service;
+                fallbackInfo.serviceId = service.id;
+                fallbackInfo.serviceName = service.name;
+            }
+            return fallbackInfo;
         },
 
         hasInfoChanged(newInfo) {
@@ -263,6 +463,11 @@
 
         updateLastDetected(info) {
             this.lastDetectedInfo = info;
+        },
+
+        getPlayerContainerSelector() {
+            const service = this.currentService || this.detectCurrentService();
+            return service?.selectors?.container || null;
         },
 
         reset() {
@@ -302,7 +507,7 @@
                 subtree: true,
                 characterData: true,
                 attributes: true,
-                attributeFilter: ['class', 'data-uia']
+                attributeFilter: ['class', 'data-uia', 'data-testid']
             });
 
             this.isObserving = true;
@@ -312,19 +517,19 @@
 
         isRelevantMutation(mutation) {
             const target = mutation.target;
+            const containerSelector = streamingDetector.getPlayerContainerSelector();
 
-            if (target.closest && target.closest(NETFLIX_SELECTORS.PLAYER_CONTAINER)) {
+            if (containerSelector && target.closest && target.closest(containerSelector)) {
                 return true;
             }
 
-            const relevantSelectors = [
-                NETFLIX_SELECTORS.PLAYER_TITLE,
-                NETFLIX_SELECTORS.PLAYER_TITLE_ALT,
-                '[data-uia="video-title"]'
-            ];
+            // Check for title-related elements
+            const relevantPatterns = ['title', 'video', 'player', 'metadata'];
+            const className = target.className?.toString?.() || '';
+            const id = target.id || '';
 
-            for (const selector of relevantSelectors) {
-                if (target.matches?.(selector) || target.querySelector?.(selector)) {
+            for (const pattern of relevantPatterns) {
+                if (className.toLowerCase().includes(pattern) || id.toLowerCase().includes(pattern)) {
                     return true;
                 }
             }
@@ -375,7 +580,13 @@
                 return;
             }
 
-            console.log('[ContentScript] Initializing on Netflix...');
+            const service = streamingDetector.detectCurrentService();
+            if (!service) {
+                console.log('[ContentScript] Not on a supported streaming service');
+                return;
+            }
+
+            console.log('[ContentScript] Initializing on', service.name, '...');
 
             this.debouncedDetect = debounce(
                 this.performDetection.bind(this),
@@ -392,8 +603,8 @@
 
         performInitialDetection() {
             setTimeout(() => {
-                if (netflixDetector.isWatchPage()) {
-                    console.log('[ContentScript] On watch page, detecting episode...');
+                if (streamingDetector.isWatchPage()) {
+                    console.log('[ContentScript] On watch page, detecting content...');
                     this.performDetection();
                 } else {
                     console.log('[ContentScript] Not on watch page');
@@ -405,12 +616,12 @@
             console.log('[ContentScript] DOM change detected:', changeType);
 
             if (changeType === 'navigation') {
-                netflixDetector.reset();
-                if (netflixDetector.isWatchPage()) {
+                streamingDetector.reset();
+                if (streamingDetector.isWatchPage()) {
                     this.debouncedDetect();
                 }
             } else {
-                if (netflixDetector.isWatchPage()) {
+                if (streamingDetector.isWatchPage()) {
                     this.debouncedDetect();
                 }
             }
@@ -419,19 +630,19 @@
         async performDetection() {
             console.log('[ContentScript] Performing detection...');
 
-            const detectedInfo = netflixDetector.detectCurrentEpisode();
+            const detectedInfo = streamingDetector.detectCurrentContent();
 
             if (!detectedInfo) {
-                console.log('[ContentScript] No episode info detected');
+                console.log('[ContentScript] No content info detected');
                 return;
             }
 
-            if (!netflixDetector.hasInfoChanged(detectedInfo)) {
-                console.log('[ContentScript] Same episode, skipping notification');
+            if (!streamingDetector.hasInfoChanged(detectedInfo)) {
+                console.log('[ContentScript] Same content, skipping notification');
                 return;
             }
 
-            netflixDetector.updateLastDetected(detectedInfo);
+            streamingDetector.updateLastDetected(detectedInfo);
 
             console.log('[ContentScript] Sending to service worker:', detectedInfo);
 
@@ -439,8 +650,9 @@
                 const response = await chrome.runtime.sendMessage(
                     createMessage(MESSAGE_TYPES.SHOW_DETECTED, {
                         showInfo: detectedInfo,
-                        videoId: netflixDetector.getVideoId(),
-                        url: window.location.href
+                        url: window.location.href,
+                        serviceId: detectedInfo.serviceId,
+                        serviceName: detectedInfo.serviceName
                     })
                 );
 
@@ -459,18 +671,20 @@
 
             switch (message.type) {
                 case MESSAGE_TYPES.REQUEST_CURRENT_DATA:
-                    const currentInfo = netflixDetector.detectCurrentEpisode();
+                    const currentInfo = streamingDetector.detectCurrentContent();
                     sendResponse({
                         success: true,
                         data: {
                             showInfo: currentInfo,
-                            isWatchPage: netflixDetector.isWatchPage()
+                            isWatchPage: streamingDetector.isWatchPage(),
+                            serviceId: currentInfo?.serviceId,
+                            serviceName: currentInfo?.serviceName
                         }
                     });
                     break;
 
                 case MESSAGE_TYPES.REFRESH_SEARCH:
-                    netflixDetector.reset();
+                    streamingDetector.reset();
                     this.performDetection();
                     sendResponse({ success: true });
                     break;

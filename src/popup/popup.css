@@ -1,15 +1,16 @@
 /* ===================================
-   Netflix Reddit Discussions - Popup Styles
-   Modern glassmorphism design with Netflix-inspired theme
+   StreamChat - Popup Styles
+   Modern glassmorphism design for all streaming services
    =================================== */
 
 /* CSS Variables for theming */
 :root {
-  /* Netflix-inspired colors */
-  --netflix-red: #e50914;
-  --netflix-red-light: #ff6b6b;
-  --netflix-dark: #141414;
-  --netflix-darker: #0a0a0a;
+  /* Streaming brand colors - service-agnostic purple theme */
+  --brand-primary: #7c3aed;
+  --brand-primary-light: #a78bfa;
+  --brand-secondary: #6366f1;
+  --brand-dark: #141414;
+  --brand-darker: #0a0a0a;
 
   /* Reddit colors */
   --reddit-orange: #ff4500;
@@ -69,7 +70,7 @@
   --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.15);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.2);
-  --shadow-glow: 0 0 20px rgba(229, 9, 20, 0.3);
+  --shadow-glow: 0 0 20px rgba(124, 58, 237, 0.4);
 }
 
 /* Reset & Base */
@@ -87,7 +88,7 @@ html {
 
 body {
   font-family: var(--font-family);
-  background: linear-gradient(135deg, var(--netflix-darker) 0%, var(--netflix-dark) 100%);
+  background: linear-gradient(135deg, var(--brand-darker) 0%, var(--brand-dark) 100%);
   color: var(--white);
   min-width: 380px;
   max-width: 420px;
@@ -133,9 +134,9 @@ body {
   height: 1px;
   background: linear-gradient(90deg,
       transparent 0%,
-      var(--netflix-red) 20%,
+      var(--brand-primary) 20%,
       var(--reddit-orange) 50%,
-      var(--netflix-red) 80%,
+      var(--brand-primary) 80%,
       transparent 100%);
   opacity: 0.6;
 }
@@ -256,16 +257,16 @@ body {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 30% 50%, rgba(229, 9, 20, 0.08), transparent 60%);
+  background: radial-gradient(ellipse at 30% 50%, rgba(124, 58, 237, 0.08), transparent 60%);
   pointer-events: none;
 }
 
 .show-card:hover {
   background: linear-gradient(145deg, rgba(45, 45, 45, 0.95), rgba(25, 25, 25, 0.98));
-  border-color: rgba(229, 9, 20, 0.25);
+  border-color: rgba(124, 58, 237, 0.25);
   box-shadow:
     0 8px 32px rgba(0, 0, 0, 0.4),
-    0 0 0 1px rgba(229, 9, 20, 0.1),
+    0 0 0 1px rgba(124, 58, 237, 0.1),
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
@@ -275,13 +276,13 @@ body {
   justify-content: center;
   width: 56px;
   height: 56px;
-  background: linear-gradient(135deg, var(--netflix-red) 0%, #b20710 100%);
+  background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-secondary) 100%);
   border-radius: var(--radius-md);
   color: var(--white);
   flex-shrink: 0;
   position: relative;
   box-shadow:
-    0 4px 15px rgba(229, 9, 20, 0.4),
+    0 4px 15px rgba(124, 58, 237, 0.4),
     inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
@@ -290,7 +291,7 @@ body {
   position: absolute;
   inset: -3px;
   border-radius: calc(var(--radius-md) + 3px);
-  border: 2px solid rgba(229, 9, 20, 0.3);
+  border: 2px solid rgba(124, 58, 237, 0.3);
   animation: pulse-ring 2s ease-in-out infinite;
 }
 
@@ -425,7 +426,7 @@ body {
 .loader-ring {
   position: absolute;
   border: 3px solid transparent;
-  border-top-color: var(--netflix-red);
+  border-top-color: var(--brand-primary);
   border-radius: 50%;
   animation: loader-spin 1.5s linear infinite;
 }
@@ -541,7 +542,7 @@ body {
   top: 0;
   bottom: 0;
   width: 3px;
-  background: linear-gradient(180deg, var(--reddit-orange), var(--netflix-red));
+  background: linear-gradient(180deg, var(--reddit-orange), var(--brand-primary));
   opacity: 0;
   transition: opacity var(--transition-fast);
 }
@@ -760,9 +761,9 @@ body {
   text-align: center;
 }
 
-.netflix-logo {
+.streaming-logo {
   margin-bottom: var(--spacing-lg);
-  opacity: 0.8;
+  opacity: 0.9;
 }
 
 .not-watching-title {
@@ -806,12 +807,12 @@ body {
   box-shadow: 0 4px 12px rgba(255, 69, 0, 0.4);
 }
 
-.btn-netflix {
-  background: linear-gradient(135deg, var(--netflix-red) 0%, var(--netflix-red-light) 100%);
+.btn-streaming {
+  background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-primary-light) 100%);
   color: var(--white);
 }
 
-.btn-netflix:hover {
+.btn-streaming:hover {
   transform: translateY(-1px);
   box-shadow: var(--shadow-glow);
 }

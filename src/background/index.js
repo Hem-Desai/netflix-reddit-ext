@@ -1,6 +1,6 @@
 /**
  * Service Worker - Background Script
- * Handles API calls, caching, and message routing for Netflix Reddit Extension
+ * Handles API calls, caching, and message routing for StreamChat Extension
  * 
  * This is a bundled version for Manifest V3 service worker
  */
@@ -11,7 +11,7 @@
 
 const REDDIT_CONFIG = {
     BASE_URL: 'https://www.reddit.com',
-    USER_AGENT: 'NetflixRedditExtension/1.0.0',
+    USER_AGENT: 'StreamChatExtension/2.0.0',
     MAX_REQUESTS_PER_MINUTE: 10,
     RATE_LIMIT_WINDOW_MS: 60000,
     CACHE_TTL_MS: 24 * 60 * 60 * 1000,
@@ -26,7 +26,20 @@ const GOOGLE_CSE_CONFIG = {
     RATE_LIMIT_DAILY: 100
 };
 
-const TV_SUBREDDITS = ['television', 'netflix'];
+const TV_SUBREDDITS = [
+    'television',
+    'netflix',
+    'DisneyPlus',
+    'PrimeVideo',
+    'HBOMAX',
+    'Hulu',
+    'AppleTVPlus',
+    'ParamountPlus',
+    'peacock',
+    'MarvelStudios',
+    'StarWars',
+    'NetflixBestOf'
+];
 
 const STORAGE_KEYS = {
     CURRENT_SHOW: 'currentShowInfo',
@@ -245,23 +258,82 @@ const redditClient = {
         return `show:${normalizedShow}:s${showInfo.season}e${showInfo.episode}`;
     },
 
-    buildSearchQueries(showInfo) {
+    // Generate flexible queries for subreddit-specific searches
+    buildSubredditQueries(showInfo) {
         if (showInfo.isMovie) {
             return [
-                `"${showInfo.show}" discussion`,
-                `${showInfo.show} movie discussion`
+                `"${showInfo.show}"`,
+                showInfo.show
             ];
         }
 
         const { show, season, episode } = showInfo;
-        const seasonPad = String(season).padStart(2, '0');
-        const episodePad = String(episode).padStart(2, '0');
+        const sPad = String(season).padStart(2, '0');
+        const ePad = String(episode).padStart(2, '0');
 
         return [
-            `"${show}" S${seasonPad}E${episodePad} discussion`,
-            `"${show}" season ${season} episode ${episode} discussion`,
-            `${show} S${season}E${episode}`
+            `"${show}" S${sPad}E${ePad}`,
+            `${show} S${season}E${episode}`,
+            `"${show}" season ${season}`,
+            `"${show}"`
         ];
+    },
+
+    buildSearchQueries(showInfo) {
+        const queries = [];
+
+        if (showInfo.isMovie) {
+            // Movie queries - from specific to broad
+            queries.push(
+                `"${showInfo.show}" discussion`,
+                `"${showInfo.show}" movie discussion`,
+                `${showInfo.show} movie reddit`,
+                `${showInfo.show} discussion`
+            );
+            if (showInfo.year) {
+                queries.unshift(`"${showInfo.show}" ${showInfo.year} discussion`);
+            }
+            return queries;
+        }
+
+        const { show, season, episode, episodeTitle } = showInfo;
+        const sPad = String(season).padStart(2, '0');
+        const ePad = String(episode).padStart(2, '0');
+
+        // Strategy 1: Exact episode match (multiple formats)
+        queries.push(
+            `"${show}" S${sPad}E${ePad} discussion`,
+            `"${show}" S${season}E${episode} discussion`,
+            `"${show}" season ${season} episode ${episode} discussion`
+        );
+
+        // Strategy 2: Episode title if available
+        if (episodeTitle) {
+            queries.push(
+                `"${show}" "${episodeTitle}" discussion`,
+                `${show} ${episodeTitle} episode discussion`
+            );
+        }
+
+        // Strategy 3: Season-level discussions (helpful for episode threads)
+        queries.push(
+            `"${show}" season ${season} discussion`,
+            `"${show}" S${sPad} discussion thread`
+        );
+
+        // Strategy 4: Show-name only with discussion keywords
+        queries.push(
+            `"${show}" episode discussion`,
+            `${show} discussion thread`
+        );
+
+        // Strategy 5: Alternate number formats
+        queries.push(
+            `${show} ${season}x${ePad}`,
+            `${show} ${season}.${episode}`
+        );
+
+        return queries;
     },
 
     async searchDiscussions(showInfo, options = {}) {
@@ -305,14 +377,16 @@ const redditClient = {
             }
         }
 
-        for (const subreddit of TV_SUBREDDITS) {
+        // Search in TV subreddits with flexible queries
+        const subredditQueries = this.buildSubredditQueries(showInfo);
+        for (const subreddit of TV_SUBREDDITS.slice(0, 5)) { // Limit to top 5 subreddits
+            if (allPosts.length >= limit) break;
             try {
-                const query = showInfo.isMovie
-                    ? `"${showInfo.show}"`
-                    : `"${showInfo.show}" S${showInfo.season}E${showInfo.episode}`;
-
-                const results = await this.executeSubredditSearch(subreddit, query, { limit: 5 });
-                allPosts = this.mergeAndDedup(allPosts, results);
+                for (const query of subredditQueries) {
+                    if (allPosts.length >= limit) break;
+                    const results = await this.executeSubredditSearch(subreddit, query, { limit: 5 });
+                    allPosts = this.mergeAndDedup(allPosts, results);
+                }
             } catch (error) {
                 console.error(`[RedditClient] Subreddit search error (${subreddit}):`, error);
             }
@@ -413,28 +487,62 @@ const redditClient = {
 
     rankPosts(posts, showInfo) {
         const showName = showInfo.show.toLowerCase();
-        const seasonEp = showInfo.isMovie
-            ? ''
-            : `s${showInfo.season}e${showInfo.episode}`.toLowerCase();
+        const season = showInfo.season;
+        const episode = showInfo.episode;
+        const episodeTitle = showInfo.episodeTitle?.toLowerCase() || '';
+
+        // Build multiple episode format patterns
+        const sPad = season ? String(season).padStart(2, '0') : '';
+        const ePad = episode ? String(episode).padStart(2, '0') : '';
+        const episodePatterns = showInfo.isMovie ? [] : [
+            `s${sPad}e${ePad}`,
+            `s${season}e${episode}`,
+            `${season}x${ePad}`,
+            `${season}x${episode}`,
+            `season ${season} episode ${episode}`,
+            `season ${season}`,
+            `s${sPad}`
+        ];
 
         return posts.sort((a, b) => {
             const aTitle = a.title.toLowerCase();
             const bTitle = b.title.toLowerCase();
 
+            // Show name match (highest weight)
             const aShowMatch = aTitle.includes(showName) ? 100 : 0;
             const bShowMatch = bTitle.includes(showName) ? 100 : 0;
 
-            const aEpMatch = seasonEp && aTitle.includes(seasonEp) ? 50 : 0;
-            const bEpMatch = seasonEp && bTitle.includes(seasonEp) ? 50 : 0;
+            // Exact episode match (multiple formats)
+            let aEpMatch = 0;
+            let bEpMatch = 0;
+            for (const pattern of episodePatterns.slice(0, 4)) { // Exact patterns
+                if (aTitle.includes(pattern)) aEpMatch = Math.max(aEpMatch, 60);
+                if (bTitle.includes(pattern)) bEpMatch = Math.max(bEpMatch, 60);
+            }
+            // Season-level match (partial credit)
+            for (const pattern of episodePatterns.slice(4)) {
+                if (aTitle.includes(pattern) && aEpMatch === 0) aEpMatch = 30;
+                if (bTitle.includes(pattern) && bEpMatch === 0) bEpMatch = 30;
+            }
 
-            const aDiscuss = aTitle.includes('discussion') ? 30 : 0;
-            const bDiscuss = bTitle.includes('discussion') ? 30 : 0;
+            // Episode title match
+            const aEpTitle = episodeTitle && aTitle.includes(episodeTitle) ? 40 : 0;
+            const bEpTitle = episodeTitle && bTitle.includes(episodeTitle) ? 40 : 0;
 
+            // Discussion thread indicator
+            const aDiscuss = aTitle.includes('discussion') || aTitle.includes('episode') ? 25 : 0;
+            const bDiscuss = bTitle.includes('discussion') || bTitle.includes('episode') ? 25 : 0;
+
+            // Official thread indicators
+            const aOfficial = (aTitle.includes('official') || aTitle.includes('[discussion]')) ? 20 : 0;
+            const bOfficial = (bTitle.includes('official') || bTitle.includes('[discussion]')) ? 20 : 0;
+
+            // Engagement score (comments weighted more than votes)
             const aEngagement = Math.log(a.numComments + 1) * 5 + Math.log(a.score + 1) * 2;
             const bEngagement = Math.log(b.numComments + 1) * 5 + Math.log(b.score + 1) * 2;
 
-            const aScore = aShowMatch + aEpMatch + aDiscuss + aEngagement;
-            const bScore = bShowMatch + bEpMatch + bDiscuss + bEngagement;
+            const aScore = aShowMatch + aEpMatch + aEpTitle + aDiscuss + aOfficial + aEngagement;
+            const bScore = bShowMatch + bEpMatch + bEpTitle + bDiscuss + bOfficial + bEngagement;
 
             return bScore - aScore;
         });
@@ -523,27 +631,55 @@ const googleSearchClient = {
 
     buildSearchQueries(showInfo) {
         const site = 'site:reddit.com';
+        const queries = [];
 
         if (showInfo.isMovie) {
-            return [
+            queries.push(
                 `${site} "${showInfo.show}" discussion`,
-                `${site} r/movies "${showInfo.show}"`
-            ];
+                `${site} r/movies "${showInfo.show}"`,
+                `${site} "${showInfo.show}" movie review`,
+                `${site} ${showInfo.show} discussion thread`
+            );
+            if (showInfo.year) {
+                queries.unshift(`${site} "${showInfo.show}" ${showInfo.year} discussion`);
+            }
+            return queries;
         }
 
-        const { show, season, episode } = showInfo;
+        const { show, season, episode, episodeTitle } = showInfo;
         const sPad = String(season).padStart(2, '0');
         const ePad = String(episode).padStart(2, '0');
         const showSub = this.getShowSubreddit(show);
 
-        const queries = [
-            `${site} "${show}" S${sPad}E${ePad} discussion`,
-            `${site} r/television "${show}" S${sPad}E${ePad}`
-        ];
-
+        // Strategy 1: Show-specific subreddit (highest priority)
         if (showSub) {
-            queries.unshift(`${site} r/${showSub} S${sPad}E${ePad} discussion`);
+            queries.push(`${site} r/${showSub} S${sPad}E${ePad} discussion`);
+            queries.push(`${site} r/${showSub} season ${season} episode ${episode}`);
         }
+
+        // Strategy 2: Exact episode format variations
+        queries.push(
+            `${site} "${show}" S${sPad}E${ePad} discussion`,
+            `${site} r/television "${show}" S${sPad}E${ePad}`,
+            `${site} "${show}" season ${season} episode ${episode}`
+        );
+
+        // Strategy 3: Episode title if available
+        if (episodeTitle) {
+            queries.push(`${site} "${show}" "${episodeTitle}" discussion`);
+        }
+
+        // Strategy 4: Season-level (broader match)
+        queries.push(
+            `${site} "${show}" season ${season} discussion`,
+            `${site} r/television "${show}" season ${season}`
+        );
+
+        // Strategy 5: Show-only with discussion keywords (broadest)
+        queries.push(
+            `${site} "${show}" episode discussion thread`,
+            `${site} r/television "${show}" discussion`
+        );
 
         return queries;
     },
